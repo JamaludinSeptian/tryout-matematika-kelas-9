@@ -10,6 +10,7 @@ Aplikasi web tryout penuh Matematika kelas 9 SMP model CBT (ujian komputer). Gra
 - Konfirmasi sebelum mengumpulkan (peringatan soal kosong / ragu-ragu)
 - Hasil langsung: nilai skala 100, jumlah benar/salah/kosong, pembahasan tiap soal
 - Riwayat nilai tersimpan di localStorage + grafik progres antar percobaan
+- Kartu hasil gambar (PNG) untuk dibagikan ke WhatsApp: nama siswa (opsional, hanya tersimpan di perangkat), nilai, benar dari 40, tanggal, dan indikator persen per bab
 - Nyaman di HP dan komputer
 
 ## Cara pakai

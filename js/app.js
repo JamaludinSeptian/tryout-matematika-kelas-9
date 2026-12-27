@@ -3,6 +3,10 @@ const JUMLAH_SOAL = 40;
 const DURASI_DETIK = 120 * 60;
 const HURUF = ["A", "B", "C", "D"];
 let soalUjian = [], jawaban = [], ragu = [], posisi = 0, sisaDetik = DURASI_DETIK, timerId = null;
+let hasilTerakhir = null;
+const URUTAN_TOPIK = ["Bilangan", "Aljabar", "Kuadrat", "Fungsi", "Barisan", "Perbandingan",
+  "Aritmetika Sosial", "Geometri", "Bangun Ruang", "Statistika", "Peluang"];
+const LINK_APLIKASI = "tryout-matematika-kelas-9.vercel.app";
 
 const $ = (id) => document.getElementById(id);
 function acak(arr) {
@@ -101,6 +105,20 @@ function selesai(waktuHabis) {
     else salah++;
   });
   const nilai = Math.round(benar / soalUjian.length * 100);
+  const perTopikMap = {};
+  soalUjian.forEach((q, i) => {
+    const t = q.topik || "Lainnya";
+    if (!perTopikMap[t]) perTopikMap[t] = { topik: t, benar: 0, total: 0 };
+    perTopikMap[t].total++;
+    if (jawaban[i] === q.kunci) perTopikMap[t].benar++;
+  });
+  const perTopik = Object.values(perTopikMap)
+    .map(x => ({ ...x, persen: Math.round(x.benar / x.total * 100) }))
+    .sort((a, b) => {
+      const ia = URUTAN_TOPIK.indexOf(a.topik), ib = URUTAN_TOPIK.indexOf(b.topik);
+      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+    });
+  hasilTerakhir = { nilai, benar, salah, kosong, total: soalUjian.length, perTopik, tanggal: new Date() };
   const r = riwayat();
   r.push({ nilai, benar, salah, kosong, tanggal: new Date().toISOString() });
   localStorage.setItem("tryout-mat-9", JSON.stringify(r.slice(-30)));
@@ -125,6 +143,168 @@ function selesai(waktuHabis) {
   }).join("");
   tampil("layar-hasil");
   renderRiwayatAwal();
+  siapkanKartu();
+}
+
+/* ---------- Kartu hasil gambar (share WhatsApp) ---------- */
+function namaSiswa() {
+  return ($("input-nama").value || "").trim().slice(0, 40);
+}
+function teksPendamping() {
+  const h = hasilTerakhir;
+  const nama = namaSiswa();
+  return `${nama ? nama + " dapat" : "Gw dapat"} nilai ${h.nilai} (benar ${h.benar} dari ${h.total}) ` +
+    `di Tryout Matematika Kelas 9. Coba kalahin: https://${LINK_APLIKASI}`;
+}
+function gambarKartu() {
+  const h = hasilTerakhir;
+  const W = 1080, H = 1350;
+  const c = document.createElement("canvas");
+  c.width = W; c.height = H;
+  const x = c.getContext("2d");
+  const F = (berat, ukuran) => `${berat} ${ukuran}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
+  const rr = (px, py, w, hgt, r) => {
+    x.beginPath();
+    x.moveTo(px + r, py);
+    x.arcTo(px + w, py, px + w, py + hgt, r);
+    x.arcTo(px + w, py + hgt, px, py + hgt, r);
+    x.arcTo(px, py + hgt, px, py, r);
+    x.arcTo(px, py, px + w, py, r);
+    x.closePath();
+  };
+
+  // Latar gradasi hijau + kartu putih
+  const grad = x.createLinearGradient(0, 0, W, H);
+  grad.addColorStop(0, "#14532d");
+  grad.addColorStop(1, "#16a34a");
+  x.fillStyle = grad;
+  x.fillRect(0, 0, W, H);
+  x.fillStyle = "#ffffff";
+  rr(48, 48, W - 96, H - 96, 44);
+  x.fill();
+
+  x.textAlign = "center";
+  x.fillStyle = "#14532d";
+  x.font = F(800, 52);
+  x.fillText("Tryout Matematika Kelas 9", W / 2, 150);
+  x.fillStyle = "#64748b";
+  x.font = F(600, 32);
+  x.fillText("Hasil Tryout Penuh · CBT 40 Soal", W / 2, 200);
+
+  const nama = namaSiswa();
+  let y = 258;
+  if (nama) {
+    x.fillStyle = "#1c2733";
+    x.font = F(800, 56);
+    let tampilNama = nama;
+    while (x.measureText(tampilNama).width > W - 220 && tampilNama.length > 3) {
+      tampilNama = tampilNama.slice(0, -2).trim() + "…";
+    }
+    x.fillText(tampilNama, W / 2, y);
+    y += 52;
+  }
+  x.fillStyle = "#64748b";
+  x.font = F(500, 32);
+  const tanggal = h.tanggal.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
+  x.fillText(tanggal, W / 2, y);
+
+  // Lingkaran nilai
+  const cy = y + 168, rad = 128;
+  x.beginPath();
+  x.arc(W / 2, cy, rad, 0, Math.PI * 2);
+  x.fillStyle = "#e8f7ee";
+  x.fill();
+  x.lineWidth = 14;
+  x.strokeStyle = "#16a34a";
+  x.stroke();
+  x.fillStyle = "#14532d";
+  x.font = F(800, 118);
+  x.fillText(String(h.nilai), W / 2, cy + 42);
+  x.fillStyle = "#64748b";
+  x.font = F(600, 28);
+  x.fillText("dari 100", W / 2, cy + rad + 46);
+
+  y = cy + rad + 104;
+  x.fillStyle = "#1c2733";
+  x.font = F(700, 38);
+  x.fillText(`Benar ${h.benar} dari ${h.total} soal`, W / 2, y);
+  x.fillStyle = "#64748b";
+  x.font = F(500, 30);
+  x.fillText(`Salah ${h.salah} · Kosong ${h.kosong}`, W / 2, y + 44);
+
+  // Indikator per bab
+  y += 108;
+  x.textAlign = "left";
+  x.fillStyle = "#14532d";
+  x.font = F(800, 34);
+  x.fillText("Indikator per Bab", 110, y);
+  y += 26;
+  const labelW = 300, barX = 110 + labelW + 20, barW = W - barX - 190;
+  const sisa = (H - 150) - y;
+  const barisH = Math.min(52, Math.floor(sisa / Math.max(1, h.perTopik.length)));
+  h.perTopik.forEach(t => {
+    const tengah = y + barisH / 2;
+    x.fillStyle = "#1c2733";
+    x.font = F(600, 28);
+    x.textAlign = "right";
+    x.fillText(t.topik, 110 + labelW, tengah + 10);
+    x.fillStyle = "#e5edf5";
+    rr(barX, tengah - 13, barW, 26, 13);
+    x.fill();
+    if (t.persen > 0) {
+      x.fillStyle = t.persen >= 70 ? "#16a34a" : t.persen >= 40 ? "#f59e0b" : "#dc2626";
+      rr(barX, tengah - 13, Math.max(26, barW * t.persen / 100), 26, 13);
+      x.fill();
+    }
+    x.fillStyle = "#475569";
+    x.font = F(700, 28);
+    x.textAlign = "left";
+    x.fillText(`${t.persen}%`, barX + barW + 16, tengah + 10);
+    y += barisH;
+  });
+
+  x.textAlign = "center";
+  x.fillStyle = "#14532d";
+  x.font = F(800, 34);
+  x.fillText(LINK_APLIKASI, W / 2, H - 96);
+  x.fillStyle = "#64748b";
+  x.font = F(500, 27);
+  x.fillText("Gratis · tanpa login · coba kalahin nilai ini", W / 2, H - 58);
+  return c;
+}
+function siapkanKartu() {
+  $("input-nama").value = localStorage.getItem("tryout-nama-siswa") || "";
+  $("bagikan-status").textContent = "";
+  perbaruiPratinjau();
+}
+let pratinjauTimer = null;
+function perbaruiPratinjau() {
+  if (!hasilTerakhir) return;
+  $("kartu-pratinjau").src = gambarKartu().toDataURL("image/png");
+}
+async function bagikanHasil() {
+  if (!hasilTerakhir) return;
+  const status = $("bagikan-status");
+  const teks = teksPendamping();
+  const blob = await new Promise(res => gambarKartu().toBlob(res, "image/png"));
+  const berkas = new File([blob], "kartu-hasil-tryout-matematika.png", { type: "image/png" });
+  if (navigator.canShare && navigator.canShare({ files: [berkas] })) {
+    try {
+      await navigator.share({ files: [berkas], title: "Hasil Tryout Matematika Kelas 9", text: teks });
+      status.textContent = "Kartu hasil terkirim. Mantap!";
+      return;
+    } catch (e) {
+      if (e && e.name === "AbortError") { status.textContent = ""; return; }
+    }
+  }
+  // Fallback: unduh gambar + teks siap kirim via WhatsApp
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "kartu-hasil-tryout-matematika.png";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  status.innerHTML = "Gambar kartu hasil terunduh. Lampirkan gambar itu di WhatsApp, atau " +
+    `<a href="https://wa.me/?text=${encodeURIComponent(teks)}" target="_blank" rel="noopener">kirim teksnya via WhatsApp</a>.`;
 }
 $("btn-mulai").onclick = mulai;
 $("btn-lagi").onclick = mulai;
@@ -132,4 +312,10 @@ $("btn-sebelum").onclick = () => { if (posisi > 0) { posisi--; gambarSoal(); gam
 $("btn-sesudah").onclick = () => { if (posisi < soalUjian.length - 1) { posisi++; gambarSoal(); gambarNav(); } };
 $("cek-ragu").onchange = (e) => { ragu[posisi] = e.target.checked; gambarNav(); };
 $("btn-kumpul").onclick = kumpulkan;
+$("btn-bagikan").onclick = bagikanHasil;
+$("input-nama").addEventListener("input", (e) => {
+  localStorage.setItem("tryout-nama-siswa", e.target.value.trim().slice(0, 40));
+  clearTimeout(pratinjauTimer);
+  pratinjauTimer = setTimeout(perbaruiPratinjau, 350);
+});
 renderRiwayatAwal();

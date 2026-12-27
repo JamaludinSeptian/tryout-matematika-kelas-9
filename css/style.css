@@ -48,3 +48,12 @@ h1 { margin-top:0; font-size:1.6rem; }
 .status.benar { color:#15803d; } .status.salah { color:#b91c1c; } .status.kosong-s { color:#b45309; }
 .bahas-item p { margin:5px 0; }
 footer { text-align:center; color:#64748b; padding:18px; font-size:.9rem; }
+.kartu-box { margin:22px auto; max-width:460px; text-align:left; border-top:1px solid #e5edf5; padding-top:18px; }
+.kartu-box h2 { text-align:center; margin:0 0 14px; font-size:1.15rem; }
+.nama-label { display:block; font-weight:700; margin-bottom:6px; }
+#input-nama { width:100%; padding:12px 14px; border:2px solid #d7e0ec; border-radius:10px; font-size:1.05rem; }
+#input-nama:focus { outline:none; border-color:#16a34a; }
+.nama-catatan { color:#64748b; font-size:.85rem; margin:6px 0 14px; }
+#kartu-pratinjau { display:block; width:100%; height:auto; border-radius:14px; box-shadow:0 4px 18px #00000022; margin-bottom:14px; background:#14532d; }
+.bagikan-status { text-align:center; color:#475569; font-size:.92rem; min-height:1.4em; margin:10px 0 0; }
+.bagikan-status a { color:#15803d; font-weight:700; }
