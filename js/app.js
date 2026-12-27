@@ -4,6 +4,8 @@ const DURASI_DETIK = 120 * 60;
 const HURUF = ["A", "B", "C", "D"];
 let soalUjian = [], jawaban = [], ragu = [], posisi = 0, sisaDetik = DURASI_DETIK, timerId = null;
 let hasilTerakhir = null;
+let putaranDengar = {}, posisiTerakhir = -1, audioDengar = null;
+const MAKS_PUTAR = 3;
 let mapelAktif = "matematika";
 const MAPEL = {
   matematika: {
@@ -17,12 +19,20 @@ const MAPEL = {
     urutanTopik: ["Pengukuran & Gerak", "Gaya & Energi", "Tekanan & Pesawat", "Gelombang & Optik",
       "Listrik & Magnet", "Sel & Organ", "Sistem Tubuh", "Pewarisan & Biotek", "Ekosistem", "Materi & Kimia"],
     predikat: ["MASTER IPA", "JAGOAN SAINS", "PEJUANG TRYOUT", "TERUS NAIK!", "BARU PEMANASAN!"]
+  },
+  inggris: {
+    nama: "Bahasa Inggris", ikon: "🇬🇧",
+    urutanTopik: ["Reading: Recount", "Reading: Narrative", "Reading: Descriptive & Report",
+      "Procedure Text", "Functional Text", "Dialogue", "Grammar in Context", "Vocabulary"],
+    predikat: ["MASTER ENGLISH", "JAGOAN BAHASA", "PEJUANG TRYOUT", "TERUS NAIK!", "BARU PEMANASAN!"]
+  },
+  indonesia: {
+    nama: "Bahasa Indonesia", ikon: "🇮🇩",
+    urutanTopik: ["Teks Sastra", "Berita & Eksposisi", "Teks Fungsional", "Ide Pokok & Simpulan",
+      "Makna Kata & Ungkapan", "Kalimat Efektif", "Ejaan & Tanda Baca", "Struktur Teks"],
+    predikat: ["MASTER BAHASA", "JAGOAN SASTRA", "PEJUANG TRYOUT", "TERUS NAIK!", "BARU PEMANASAN!"]
   }
 };
-const MAPEL_SEGERA = [
-  { nama: "Bahasa Inggris", ikon: "🇬🇧" },
-  { nama: "Bahasa Indonesia", ikon: "🇮🇩" }
-];
 const LINK_APLIKASI = "tryout-matematika-kelas-9.vercel.app";
 
 const $ = (id) => document.getElementById(id);
@@ -69,19 +79,22 @@ function renderPilihanMapel() {
     kartu.appendChild(btn);
     wadah.appendChild(kartu);
   });
-  MAPEL_SEGERA.forEach(m => {
-    const kartu = document.createElement("div");
-    kartu.className = "mapel-kartu segera";
-    kartu.innerHTML =
-      `<div class="mapel-ikon">${m.ikon}</div><h2>${m.nama}</h2>` +
-      `<p>${JUMLAH_SOAL} soal · 120 menit</p>` +
-      `<p class="mapel-riwayat">Segera hadir</p>` +
-      `<button class="btn btn-besar" disabled>Segera</button>`;
-    wadah.appendChild(kartu);
-  });
 }
 function mulai(mapel) {
   if (mapel && MAPEL[mapel]) mapelAktif = mapel;
+  // Audio listening dimuat hanya saat mapel bahasa dipilih (hemat kuota)
+  if ((mapelAktif === "inggris" || mapelAktif === "indonesia") &&
+      !(window.AUDIO_LISTENING && Object.keys(window.AUDIO_LISTENING).some(k => k.includes(mapelAktif)))) {
+    const s = document.createElement("script");
+    s.src = `js/audio-${mapelAktif}.js`;
+    s.onload = () => mulaiIsi();
+    s.onerror = () => mulaiIsi(); // gagal muat: fallback suara browser tetap jalan
+    document.head.appendChild(s);
+    return;
+  }
+  mulaiIsi();
+}
+function mulaiIsi() {
   const m = MAPEL[mapelAktif];
   $("brand").textContent = `${m.ikon} Tryout ${m.nama} Kelas 9`;
   const bank = (window.BANK_SOAL && window.BANK_SOAL[mapelAktif]) || [];
@@ -90,6 +103,7 @@ function mulai(mapel) {
     return { ...q, opsiAcak: opsi, kunci: opsi.findIndex(o => o.benar) };
   });
   jawaban = Array(soalUjian.length).fill(-1);
+  putaranDengar = {}; posisiTerakhir = -1; hentikanSuara();
   ragu = Array(soalUjian.length).fill(false);
   posisi = 0; sisaDetik = DURASI_DETIK;
   tampil("layar-ujian");
@@ -107,10 +121,29 @@ function gambarTimer() {
   $("timer").textContent = `⏱ ${m}:${String(d).padStart(2, "0")}`;
   $("timer").classList.toggle("hampir-habis", sisaDetik <= 300);
 }
+function hentikanSuara() {
+  try { if ("speechSynthesis" in window) speechSynthesis.cancel(); } catch (e) {}
+  if (audioDengar) { try { audioDengar.pause(); } catch (e) {} audioDengar = null; }
+}
 function gambarSoal() {
   const q = soalUjian[posisi];
+  if (posisi !== posisiTerakhir) { hentikanSuara(); posisiTerakhir = posisi; }
+  gambarDengar(q);
   $("soal-nomor").textContent = `Soal ${posisi + 1} dari ${soalUjian.length}`;
   $("soal-topik").textContent = q.topik;
+  const bacaan = $("soal-bacaan");
+  if (q.teks) {
+    bacaan.innerHTML = "";
+    String(q.teks).split(/\n{2,}/).forEach(par => {
+      const p = document.createElement("p");
+      p.textContent = par;
+      bacaan.appendChild(p);
+    });
+    bacaan.classList.remove("hidden");
+  } else {
+    bacaan.innerHTML = "";
+    bacaan.classList.add("hidden");
+  }
   $("soal-teks").textContent = q.soal;
   $("soal-gambar").innerHTML = q.gambar ? window.DiagramSoal.render(q.gambar) : "";
   $("soal-gambar").classList.toggle("hidden", !q.gambar);
@@ -152,6 +185,7 @@ function kumpulkan() {
 }
 function selesai(waktuHabis) {
   clearInterval(timerId);
+  hentikanSuara();
   $("timer").classList.add("hidden");
   let benar = 0, salah = 0, kosong = 0;
   soalUjian.forEach((q, i) => {
@@ -192,8 +226,11 @@ function selesai(waktuHabis) {
   $("pembahasan").innerHTML = soalUjian.map((q, i) => {
     const status = jawaban[i] < 0 ? ["kosong-s", "Kosong"] : jawaban[i] === q.kunci ? ["benar", "Benar ✓"] : ["salah", "Salah ✗"];
     const jawabanku = jawaban[i] < 0 ? "—" : `${HURUF[jawaban[i]]}. ${q.opsiAcak[jawaban[i]].teks}`;
+    const escHtml = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     return `<div class="bahas-item">
-      <p><strong>${i + 1}. ${q.soal}</strong></p>
+      ${q.teks ? `<div class="bacaan bahas-bacaan">${String(q.teks).split(/\n{2,}/).map(par => `<p>${escHtml(par)}</p>`).join("")}</div>` : ""}
+      ${q.dengar ? `<div class="bacaan bahas-bacaan"><p><strong>Transkrip percakapan:</strong></p>${q.dengar.percakapan.map(g => `<p><strong>${escHtml(g.pembicara)}:</strong> ${escHtml(g.teks)}</p>`).join("")}</div>` : ""}
+      <p><strong>${i + 1}. ${escHtml(q.soal)}</strong></p>
       ${q.gambar ? `<div class="soal-gambar">${window.DiagramSoal.render(q.gambar)}</div>` : ""}
       <p class="status ${status[0]}">${status[1]}</p>
       <p>Jawabanmu: ${jawabanku}</p>
@@ -203,6 +240,96 @@ function selesai(waktuHabis) {
   tampil("layar-hasil");
   renderPilihanMapel();
   siapkanKartu();
+}
+
+/* ---------- Soal listening (Web Speech API) ---------- */
+function gambarDengar(q) {
+  const kotak = $("soal-dengar");
+  if (!q.dengar) { kotak.classList.add("hidden"); return; }
+  kotak.classList.remove("hidden");
+  const btn = $("btn-dengar"), status = $("dengar-status"), fb = $("dengar-fallback");
+  const sisa = MAKS_PUTAR - (putaranDengar[posisi] || 0);
+  if (!q.dengar.audio && !("speechSynthesis" in window)) {
+    btn.classList.add("hidden");
+    status.textContent = "";
+    fb.classList.remove("hidden");
+    fb.innerHTML = "<strong>Browser ini tidak mendukung suara.</strong> Baca transkripnya:<br>" +
+      q.dengar.percakapan.map(g => {
+        const d = document.createElement("div");
+        d.textContent = `${g.pembicara}: ${g.teks}`;
+        return d.outerHTML;
+      }).join("");
+    return;
+  }
+  fb.classList.add("hidden");
+  btn.classList.remove("hidden");
+  btn.disabled = sisa <= 0;
+  btn.textContent = "🔊 Putar Percakapan";
+  status.textContent = sisa > 0 ? `Sisa putaran: ${sisa}×` : "Putaran habis";
+}
+function putarPercakapan() {
+  const q = soalUjian[posisi];
+  if (!q || !q.dengar) return;
+  if ((putaranDengar[posisi] || 0) >= MAKS_PUTAR) return;
+  const btn = $("btn-dengar"), status = $("dengar-status");
+  hentikanSuara();
+  if (q.dengar.audio) {
+    putaranDengar[posisi] = (putaranDengar[posisi] || 0) + 1;
+    btn.disabled = true;
+    btn.textContent = "🔊 Memutar…";
+    status.textContent = "Dengarkan baik-baik…";
+    audioDengar = new Audio((window.AUDIO_LISTENING && window.AUDIO_LISTENING[q.dengar.audio]) || q.dengar.audio);
+    audioDengar.preload = "auto";
+    audioDengar.onended = () => { audioDengar = null; gambarDengar(q); };
+    audioDengar.onerror = () => {
+      audioDengar = null;
+      putaranDengar[posisi]--; // file gagal: putaran tidak hangus, coba suara browser
+      status.textContent = "File audio gagal dimuat, memakai suara browser…";
+      putarSuaraBrowser(q);
+    };
+    audioDengar.play().catch(() => {
+      audioDengar = null;
+      putaranDengar[posisi]--;
+      putarSuaraBrowser(q);
+    });
+    return;
+  }
+  putarSuaraBrowser(q);
+}
+function putarSuaraBrowser(q) {
+  if (!("speechSynthesis" in window)) { gambarDengar(q); return; }
+  if ((putaranDengar[posisi] || 0) >= MAKS_PUTAR) return;
+  putaranDengar[posisi] = (putaranDengar[posisi] || 0) + 1;
+  const btn = $("btn-dengar"), status = $("dengar-status");
+  hentikanSuara();
+  const bahasa = q.dengar.bahasa || "id-ID";
+  const awalan = bahasa.slice(0, 2).toLowerCase();
+  let suara = [];
+  try { suara = speechSynthesis.getVoices().filter(v => v.lang && v.lang.toLowerCase().startsWith(awalan)); } catch (e) {}
+  const pembicaraUnik = [...new Set(q.dengar.percakapan.map(g => g.pembicara))];
+  btn.disabled = true;
+  btn.textContent = "🔊 Memutar…";
+  status.textContent = "Dengarkan baik-baik…";
+  let selesaiGiliran = 0;
+  const total = q.dengar.percakapan.length;
+  const beres = () => {
+    selesaiGiliran++;
+    if (selesaiGiliran >= total) gambarDengar(q);
+  };
+  q.dengar.percakapan.forEach(g => {
+    const u = new SpeechSynthesisUtterance(g.teks);
+    u.lang = bahasa;
+    const idx = pembicaraUnik.indexOf(g.pembicara);
+    if (suara.length >= 2 && pembicaraUnik.length >= 2) u.voice = suara[idx % suara.length];
+    else if (suara.length === 1) u.voice = suara[0];
+    u.pitch = idx % 2 === 0 ? 1.0 : 1.3;
+    u.rate = awalan === "en" ? 0.92 : 0.98;
+    u.onend = beres;
+    u.onerror = beres;
+    speechSynthesis.speak(u);
+  });
+  // Jaga-jaga: kalau onend tidak terpanggil (sebagian browser), pulihkan tombol
+  setTimeout(() => { if (btn.disabled && !speechSynthesis.speaking && !speechSynthesis.pending) gambarDengar(q); }, 1200);
 }
 
 /* ---------- Kartu hasil gambar (share WhatsApp) ---------- */
@@ -447,6 +574,7 @@ $("btn-sebelum").onclick = () => { if (posisi > 0) { posisi--; gambarSoal(); gam
 $("btn-sesudah").onclick = () => { if (posisi < soalUjian.length - 1) { posisi++; gambarSoal(); gambarNav(); } };
 $("cek-ragu").onchange = (e) => { ragu[posisi] = e.target.checked; gambarNav(); };
 $("btn-kumpul").onclick = kumpulkan;
+$("btn-dengar").onclick = putarPercakapan;
 $("btn-bagikan").onclick = bagikanHasil;
 $("input-nama").addEventListener("input", (e) => {
   localStorage.setItem("tryout-nama-siswa", e.target.value.trim().slice(0, 40));

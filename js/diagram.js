@@ -388,6 +388,90 @@ window.DiagramSoal = (function () {
         });
       });
       return bungkus(s, 310);
+    },
+
+    // Kartu teks fungsional: label produk, poster, pengumuman, undangan, iklan
+    kartu(g) {
+      const baris = g.baris || [];
+      const warna = g.warna || BIRU;
+      const tinggi = 110 + baris.length * 40 + 34;
+      let s = kotak(70, 24, 500, tinggi - 48, { isi: "#ffffff", warna, tebal: 4, r: 18 });
+      s += `<rect x="70" y="24" width="500" height="64" rx="18" fill="${warna}"/>` +
+        `<rect x="70" y="62" width="500" height="26" fill="${warna}"/>`;
+      s += teks(320, 66, g.judul || "", { warna: "#ffffff", tebal: 900, ukuran: 27 });
+      baris.forEach((b, i) => {
+        const tebal = /^\*\*/.test(b);
+        s += teks(320, 132 + i * 40, String(b).replace(/^\*\*|\*\*$/g, ""),
+          { tebal: tebal ? 900 : 600, ukuran: tebal ? 24 : 22, warna: tebal ? warna : INK });
+      });
+      return bungkus(s, tinggi);
+    },
+
+    // Tabel jadwal/data
+    tabel(g) {
+      const kolom = g.kolom || [], baris = g.baris || [];
+      const x0 = 50, lebar = 540, lebarKolom = lebar / Math.max(1, kolom.length);
+      const yJudul = g.judul ? 44 : 8;
+      const y0 = yJudul + 16, tinggiBaris = 44;
+      const tinggi = y0 + (baris.length + 1) * tinggiBaris + 24;
+      let s = "";
+      if (g.judul) s += teks(320, 36, g.judul, { tebal: 900, ukuran: 25 });
+      s += kotak(x0, y0, lebar, tinggiBaris, { isi: "#14532d", warna: "#14532d", r: 8 });
+      kolom.forEach((k, i) => {
+        s += teks(x0 + lebarKolom * (i + 0.5), y0 + 29, k, { warna: "#ffffff", tebal: 800, ukuran: 20 });
+      });
+      baris.forEach((b, r) => {
+        const y = y0 + (r + 1) * tinggiBaris;
+        s += kotak(x0, y, lebar, tinggiBaris, { isi: r % 2 ? "#f1f5f9" : "#ffffff", warna: "#cbd5e1", tebal: 2, r: 4 });
+        (Array.isArray(b) ? b : [b]).forEach((sel, i) => {
+          s += teks(x0 + lebarKolom * (i + 0.5), y + 29, sel, { tebal: i === 0 ? 800 : 600, ukuran: 20 });
+        });
+      });
+      for (let i = 1; i < kolom.length; i++) {
+        s += garis(x0 + lebarKolom * i, y0, x0 + lebarKolom * i, y0 + (baris.length + 1) * tinggiBaris,
+          { warna: "#cbd5e1", tebal: 2 });
+      }
+      return bungkus(s, tinggi);
+    },
+
+    // Alur langkah prosedur vertikal
+    alur(g) {
+      const langkah = (g.langkah || []).slice(0, 5);
+      const tinggi = langkah.length * 76 + 30;
+      let s = "";
+      langkah.forEach((l, i) => {
+        const y = 18 + i * 76;
+        s += kotak(120, y, 400, 56, { isi: ["#dcfce7", "#dbeafe", "#fef9c3", "#fce7f3", "#ffedd5"][i % 5], warna: INK, tebal: 3, r: 14 });
+        s += lingkaran(152, y + 28, 17, { isi: HIJAU, warna: "#fff", tebal: 2.5 });
+        s += teks(152, y + 35, i + 1, { warna: "#ffffff", tebal: 900, ukuran: 20 });
+        s += teks(335, y + 36, l, { tebal: 700, ukuran: 20 });
+        if (i < langkah.length - 1) s += panah(320, y + 58, 320, y + 74, MERAH, 4);
+      });
+      return bungkus(s, tinggi);
+    },
+
+    // Peta sederhana: titik tempat koordinat 0-1
+    peta(g) {
+      const titik = g.titik || [];
+      const x0 = 60, y0 = 40, w = 520, h = 270;
+      let s = kotak(x0, y0, w, h, { isi: "#f0fdf4", warna: HIJAU, tebal: 3.5, r: 16 });
+      // jalan grid
+      [0.25, 0.5, 0.75].forEach(f => {
+        s += garis(x0 + w * f, y0 + 8, x0 + w * f, y0 + h - 8, { warna: "#bbf7d0", tebal: 10 });
+        s += garis(x0 + 8, y0 + h * f, x0 + w - 8, y0 + h * f, { warna: "#bbf7d0", tebal: 10 });
+      });
+      s += teks(x0 + w - 26, y0 + 30, "N ↑", { tebal: 900, ukuran: 20, warna: ABU });
+      titik.forEach((t, i) => {
+        const cx = x0 + Math.min(0.95, Math.max(0.05, t[1])) * w;
+        const cy = y0 + Math.min(0.92, Math.max(0.08, t[2])) * h;
+        const warna = [MERAH, BIRU, ORANYE, PINK, "#7c3aed", HIJAU][i % 6];
+        s += lingkaran(cx, cy, 13, { isi: warna, warna: "#fff", tebal: 3 });
+        s += teks(cx, cy + 5, "★", { warna: "#ffffff", tebal: 900, ukuran: 15 });
+        const jangkar = cx > x0 + w - 130 ? "end" : cx < x0 + 130 ? "start" : "middle";
+        const tx = jangkar === "end" ? cx - 18 : jangkar === "start" ? cx + 18 : cx;
+        s += teks(tx, cy - 22, t[0], { tebal: 800, ukuran: 20, jangkar });
+      });
+      return bungkus(s, 345);
     }
   };
 
