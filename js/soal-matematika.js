@@ -267,6 +267,7 @@ window.BANK_SOAL.matematika = [
  },
  {
   "topik": "Fungsi",
+  "gambar": {"jenis": "fungsi", "bentuk": "garis", "label": "y = 2x − 6"},
   "soal": "Titik potong garis y=2x−6 dengan sumbu-x adalah …",
   "opsi": [
    "(3, 0)",
@@ -291,6 +292,7 @@ window.BANK_SOAL.matematika = [
  },
  {
   "topik": "Fungsi",
+  "gambar": {"jenis": "grafik", "sumbuX": "x", "sumbuY": "y", "titik": [[1, 2], [3, 8]]},
   "soal": "Gradien garis melalui (1,2) dan (3,8) adalah …",
   "opsi": [
    "3",
@@ -339,6 +341,7 @@ window.BANK_SOAL.matematika = [
  },
  {
   "topik": "Geometri",
+  "gambar": {"jenis": "bangun", "bentuk": "segitiga", "label": ["alas 10 cm", "tinggi 6 cm"]},
   "soal": "Luas segitiga alas 10 cm dan tinggi 6 cm adalah …",
   "opsi": [
    "30 cm²",
@@ -351,6 +354,7 @@ window.BANK_SOAL.matematika = [
  },
  {
   "topik": "Geometri",
+  "gambar": {"jenis": "bangun", "bentuk": "persegi-panjang", "label": ["12 cm", "8 cm"]},
   "soal": "Keliling persegi panjang 12 cm × 8 cm adalah …",
   "opsi": [
    "40 cm",
@@ -363,6 +367,7 @@ window.BANK_SOAL.matematika = [
  },
  {
   "topik": "Geometri",
+  "gambar": {"jenis": "bangun", "bentuk": "lingkaran", "label": ["r = 7 cm"]},
   "soal": "Luas lingkaran jari-jari 7 cm (π=22/7) adalah …",
   "opsi": [
    "154 cm²",
@@ -411,6 +416,7 @@ window.BANK_SOAL.matematika = [
  },
  {
   "topik": "Geometri",
+  "gambar": {"jenis": "bangun", "bentuk": "segitiga-siku", "label": ["8 cm", "6 cm", "?"]},
   "soal": "Segitiga siku-siku sisi tegak 6 cm dan 8 cm. Hipotenusanya …",
   "opsi": [
    "10 cm",
@@ -435,6 +441,7 @@ window.BANK_SOAL.matematika = [
  },
  {
   "topik": "Geometri",
+  "gambar": {"jenis": "bangun", "bentuk": "trapesium", "label": ["8 cm", "12 cm", "5 cm"]},
   "soal": "Luas trapesium sisi sejajar 8 cm dan 12 cm, tinggi 5 cm adalah …",
   "opsi": [
    "50 cm²",
@@ -459,6 +466,7 @@ window.BANK_SOAL.matematika = [
  },
  {
   "topik": "Bangun Ruang",
+  "gambar": {"jenis": "bangun-ruang", "bentuk": "kubus", "label": "rusuk 6 cm"},
   "soal": "Volume kubus rusuk 6 cm adalah …",
   "opsi": [
    "216 cm³",
@@ -483,6 +491,7 @@ window.BANK_SOAL.matematika = [
  },
  {
   "topik": "Bangun Ruang",
+  "gambar": {"jenis": "bangun-ruang", "bentuk": "balok", "label": "8 cm × 5 cm × 4 cm"},
   "soal": "Volume balok 8 cm × 5 cm × 4 cm adalah …",
   "opsi": [
    "160 cm³",
@@ -495,6 +504,7 @@ window.BANK_SOAL.matematika = [
  },
  {
   "topik": "Bangun Ruang",
+  "gambar": {"jenis": "bangun-ruang", "bentuk": "tabung", "label": "tinggi 10 cm"},
   "soal": "Volume tabung jari-jari 7 cm, tinggi 10 cm (π=22/7) adalah …",
   "opsi": [
    "1.540 cm³",
@@ -507,6 +517,7 @@ window.BANK_SOAL.matematika = [
  },
  {
   "topik": "Bangun Ruang",
+  "gambar": {"jenis": "bangun-ruang", "bentuk": "kerucut", "label": "tinggi 7 cm"},
   "soal": "Volume kerucut jari-jari 3 cm, tinggi 7 cm (π=22/7) adalah …",
   "opsi": [
    "66 cm³",
@@ -519,6 +530,7 @@ window.BANK_SOAL.matematika = [
  },
  {
   "topik": "Bangun Ruang",
+  "gambar": {"jenis": "bangun-ruang", "bentuk": "bola", "label": "r = 3 cm"},
   "soal": "Volume bola jari-jari 3 cm adalah …",
   "opsi": [
    "36π cm³",
@@ -795,6 +807,7 @@ window.BANK_SOAL.matematika = [
  },
  {
   "topik": "Kuadrat",
+  "gambar": {"jenis": "fungsi", "bentuk": "parabola", "label": "y = x² − 4x + 3"},
   "soal": "Titik puncak parabola y = x² − 4x + 3 memiliki x = …",
   "opsi": [
    "2",
@@ -879,6 +892,7 @@ window.BANK_SOAL.matematika = [
  },
  {
   "topik": "Statistika",
+  "gambar": {"jenis": "batang", "sumbuY": "nilai", "data": [["Siswa 1", 6], ["Siswa 2", 8], ["Siswa 3", 8], ["Siswa 4", 10]]},
   "soal": "Data: 6, 8, 8, 10. Rata-ratanya adalah …",
   "opsi": [
    "8",

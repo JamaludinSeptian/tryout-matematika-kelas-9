@@ -57,3 +57,14 @@ footer { text-align:center; color:#64748b; padding:18px; font-size:.9rem; }
 #kartu-pratinjau { display:block; width:100%; height:auto; border-radius:14px; box-shadow:0 4px 18px #00000022; margin-bottom:14px; background:#14532d; }
 .bagikan-status { text-align:center; color:#475569; font-size:.92rem; min-height:1.4em; margin:10px 0 0; }
 .bagikan-status a { color:#15803d; font-weight:700; }
+.pilihan-mapel { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px; margin:18px 0 6px; }
+.mapel-kartu { border:2px solid #d7e0ec; border-radius:14px; padding:20px 16px; text-align:center; background:#f8fafc; }
+.mapel-kartu h2 { margin:8px 0 4px; font-size:1.25rem; }
+.mapel-kartu p { margin:4px 0; color:#475569; }
+.mapel-ikon { font-size:2.6rem; line-height:1.1; }
+.mapel-riwayat { font-size:.9rem; min-height:1.4em; }
+.mapel-kartu .btn { margin-top:12px; }
+.mapel-kartu.segera { opacity:.55; }
+.soal-gambar { max-width:560px; margin:4px auto 16px; }
+.soal-gambar svg { display:block; width:100%; height:auto; background:#fff; border:1px solid #e5edf5; border-radius:12px; }
+.bahas-item .soal-gambar { margin:10px 0; max-width:480px; }

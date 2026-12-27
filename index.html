@@ -3,21 +3,22 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Tryout Matematika Kelas 9 — CBT</title>
-<meta name="description" content="Tryout penuh Matematika kelas 9 SMP model CBT: 40 soal pilihan ganda, timer 120 menit, nilai dan pembahasan langsung. Gratis, tanpa login.">
+<title>Tryout Kelas 9 — Matematika & IPA CBT</title>
+<meta name="description" content="Tryout penuh kelas 9 SMP model CBT: pilih Matematika atau IPA, 40 soal pilihan ganda, timer 120 menit, nilai dan pembahasan langsung. Gratis, tanpa login.">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <header class="topbar">
-  <div class="brand">📐 Tryout Matematika Kelas 9</div>
+  <div class="brand" id="brand">🎓 Tryout Kelas 9</div>
   <div id="timer" class="timer hidden">120:00</div>
 </header>
 
 <main>
   <!-- Layar awal -->
   <section id="layar-awal" class="card">
-    <h1>Tryout Penuh Matematika Kelas 9</h1>
-    <p>Simulasi ujian komputer (CBT) untuk persiapan ujian kelas 9 SMP.</p>
+    <h1>Tryout Penuh Kelas 9</h1>
+    <p>Simulasi ujian komputer (CBT) untuk persiapan ujian kelas 9 SMP. Pilih mata pelajaranmu:</p>
+    <div id="pilihan-mapel" class="pilihan-mapel"></div>
     <ul class="info">
       <li><strong>40 soal</strong> pilihan ganda, diacak dari bank soal</li>
       <li><strong>120 menit</strong> — waktu habis, jawaban otomatis terkumpul</li>
@@ -25,8 +26,6 @@
       <li>Selesai langsung keluar <strong>nilai + pembahasan</strong> tiap soal</li>
       <li>Gratis, tanpa login, tanpa iklan. Riwayat tersimpan di perangkatmu.</li>
     </ul>
-    <button id="btn-mulai" class="btn btn-utama btn-besar">Mulai Tryout</button>
-    <div id="riwayat-awal"></div>
   </section>
 
   <!-- Layar ujian -->
@@ -35,6 +34,7 @@
       <div class="card soal-card">
         <div class="soal-meta"><span id="soal-nomor"></span><span id="soal-topik" class="topik"></span></div>
         <p id="soal-teks"></p>
+        <div id="soal-gambar" class="soal-gambar hidden"></div>
         <div id="opsi-list"></div>
         <label class="ragu"><input type="checkbox" id="cek-ragu"> Tandai ragu-ragu</label>
         <div class="nav-btn">
@@ -59,7 +59,7 @@
   <!-- Layar hasil -->
   <section id="layar-hasil" class="hidden">
     <div class="card hasil-card">
-      <h1>Hasil Tryout</h1>
+      <h1 id="hasil-judul">Hasil Tryout</h1>
       <div id="nilai-besar"></div>
       <p id="hasil-ringkas"></p>
       <div id="grafik"></div>
@@ -73,6 +73,7 @@
         <p id="bagikan-status" class="bagikan-status" role="status"></p>
       </div>
       <button id="btn-lagi" class="btn btn-utama btn-besar">Tryout Lagi (Soal Diacak)</button>
+      <button id="btn-ganti-mapel" class="btn btn-besar" style="margin-top:10px">Ganti Mata Pelajaran</button>
     </div>
     <div class="card">
       <h2>Pembahasan</h2>
@@ -81,9 +82,11 @@
   </section>
 </main>
 
-<footer>Tryout Matematika Kelas 9 — latihan mandiri, bukan ujian resmi.</footer>
+<footer>Tryout Kelas 9 — latihan mandiri, bukan ujian resmi.</footer>
 
+<script src="js/diagram.js"></script>
 <script src="js/soal-matematika.js"></script>
+<script src="js/soal-ipa.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

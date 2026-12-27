@@ -4,8 +4,25 @@ const DURASI_DETIK = 120 * 60;
 const HURUF = ["A", "B", "C", "D"];
 let soalUjian = [], jawaban = [], ragu = [], posisi = 0, sisaDetik = DURASI_DETIK, timerId = null;
 let hasilTerakhir = null;
-const URUTAN_TOPIK = ["Bilangan", "Aljabar", "Kuadrat", "Fungsi", "Barisan", "Perbandingan",
-  "Aritmetika Sosial", "Geometri", "Bangun Ruang", "Statistika", "Peluang"];
+let mapelAktif = "matematika";
+const MAPEL = {
+  matematika: {
+    nama: "Matematika", ikon: "📐",
+    urutanTopik: ["Bilangan", "Aljabar", "Kuadrat", "Fungsi", "Barisan", "Perbandingan",
+      "Aritmetika Sosial", "Geometri", "Bangun Ruang", "Statistika", "Peluang"],
+    predikat: ["MASTER MATEMATIKA", "JAGOAN ANGKA", "PEJUANG TRYOUT", "TERUS NAIK!", "BARU PEMANASAN!"]
+  },
+  ipa: {
+    nama: "IPA", ikon: "🔬",
+    urutanTopik: ["Pengukuran & Gerak", "Gaya & Energi", "Tekanan & Pesawat", "Gelombang & Optik",
+      "Listrik & Magnet", "Sel & Organ", "Sistem Tubuh", "Pewarisan & Biotek", "Ekosistem", "Materi & Kimia"],
+    predikat: ["MASTER IPA", "JAGOAN SAINS", "PEJUANG TRYOUT", "TERUS NAIK!", "BARU PEMANASAN!"]
+  }
+};
+const MAPEL_SEGERA = [
+  { nama: "Bahasa Inggris", ikon: "🇬🇧" },
+  { nama: "Bahasa Indonesia", ikon: "🇮🇩" }
+];
 const LINK_APLIKASI = "tryout-matematika-kelas-9.vercel.app";
 
 const $ = (id) => document.getElementById(id);
@@ -21,17 +38,53 @@ function tampil(id) {
   ["layar-awal", "layar-ujian", "layar-hasil"].forEach(s => $(s).classList.toggle("hidden", s !== id));
   window.scrollTo(0, 0);
 }
-function riwayat() {
-  try { return JSON.parse(localStorage.getItem("tryout-mat-9") || "[]"); } catch { return []; }
+function riwayat(mapel) {
+  const id = mapel || mapelAktif;
+  try {
+    const baru = JSON.parse(localStorage.getItem(`tryout-${id}-9`) || "[]");
+    if (baru.length) return baru;
+    // Migrasi: riwayat Matematika lama tersimpan di kunci tryout-mat-9
+    if (id === "matematika") return JSON.parse(localStorage.getItem("tryout-mat-9") || "[]");
+    return [];
+  } catch { return []; }
 }
-function renderRiwayatAwal() {
-  const r = riwayat();
-  $("riwayat-awal").innerHTML = r.length
-    ? `<p style="margin-top:18px">Percobaan sebelumnya: <strong>${r.length}×</strong> · nilai terakhir <strong>${r[r.length-1].nilai}</strong> · terbaik <strong>${Math.max(...r.map(x=>x.nilai))}</strong></p>`
-    : "";
+function renderPilihanMapel() {
+  const wadah = $("pilihan-mapel");
+  wadah.innerHTML = "";
+  Object.entries(MAPEL).forEach(([id, m]) => {
+    const r = riwayat(id);
+    const kartu = document.createElement("div");
+    kartu.className = "mapel-kartu";
+    kartu.innerHTML =
+      `<div class="mapel-ikon">${m.ikon}</div>` +
+      `<h2>${m.nama}</h2>` +
+      `<p>${JUMLAH_SOAL} soal · 120 menit</p>` +
+      (r.length
+        ? `<p class="mapel-riwayat">Terakhir <strong>${r[r.length - 1].nilai}</strong> · terbaik <strong>${Math.max(...r.map(x => x.nilai))}</strong> · ${r.length}× percobaan</p>`
+        : `<p class="mapel-riwayat">Belum pernah dicoba</p>`);
+    const btn = document.createElement("button");
+    btn.className = "btn btn-utama btn-besar";
+    btn.textContent = `Mulai ${m.nama}`;
+    btn.onclick = () => mulai(id);
+    kartu.appendChild(btn);
+    wadah.appendChild(kartu);
+  });
+  MAPEL_SEGERA.forEach(m => {
+    const kartu = document.createElement("div");
+    kartu.className = "mapel-kartu segera";
+    kartu.innerHTML =
+      `<div class="mapel-ikon">${m.ikon}</div><h2>${m.nama}</h2>` +
+      `<p>${JUMLAH_SOAL} soal · 120 menit</p>` +
+      `<p class="mapel-riwayat">Segera hadir</p>` +
+      `<button class="btn btn-besar" disabled>Segera</button>`;
+    wadah.appendChild(kartu);
+  });
 }
-function mulai() {
-  const bank = (window.BANK_SOAL && window.BANK_SOAL.matematika) || [];
+function mulai(mapel) {
+  if (mapel && MAPEL[mapel]) mapelAktif = mapel;
+  const m = MAPEL[mapelAktif];
+  $("brand").textContent = `${m.ikon} Tryout ${m.nama} Kelas 9`;
+  const bank = (window.BANK_SOAL && window.BANK_SOAL[mapelAktif]) || [];
   soalUjian = acak(bank).slice(0, JUMLAH_SOAL).map(q => {
     const opsi = acak(q.opsi.map((teks, i) => ({ teks, benar: i === q.jawaban })));
     return { ...q, opsiAcak: opsi, kunci: opsi.findIndex(o => o.benar) };
@@ -59,6 +112,8 @@ function gambarSoal() {
   $("soal-nomor").textContent = `Soal ${posisi + 1} dari ${soalUjian.length}`;
   $("soal-topik").textContent = q.topik;
   $("soal-teks").textContent = q.soal;
+  $("soal-gambar").innerHTML = q.gambar ? window.DiagramSoal.render(q.gambar) : "";
+  $("soal-gambar").classList.toggle("hidden", !q.gambar);
   $("opsi-list").innerHTML = "";
   q.opsiAcak.forEach((o, i) => {
     const b = document.createElement("button");
@@ -115,13 +170,16 @@ function selesai(waktuHabis) {
   const perTopik = Object.values(perTopikMap)
     .map(x => ({ ...x, persen: Math.round(x.benar / x.total * 100) }))
     .sort((a, b) => {
-      const ia = URUTAN_TOPIK.indexOf(a.topik), ib = URUTAN_TOPIK.indexOf(b.topik);
+      const urutan = MAPEL[mapelAktif].urutanTopik;
+      const ia = urutan.indexOf(a.topik), ib = urutan.indexOf(b.topik);
       return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
     });
-  hasilTerakhir = { nilai, benar, salah, kosong, total: soalUjian.length, perTopik, tanggal: new Date() };
+  hasilTerakhir = { nilai, benar, salah, kosong, total: soalUjian.length, perTopik, tanggal: new Date(), mapel: mapelAktif };
   const r = riwayat();
   r.push({ nilai, benar, salah, kosong, tanggal: new Date().toISOString() });
-  localStorage.setItem("tryout-mat-9", JSON.stringify(r.slice(-30)));
+  localStorage.setItem(`tryout-${mapelAktif}-9`, JSON.stringify(r.slice(-30)));
+  $("hasil-judul").textContent = `Hasil Tryout ${MAPEL[mapelAktif].nama}`;
+  $("btn-lagi").textContent = `Tryout ${MAPEL[mapelAktif].nama} Lagi (Soal Diacak)`;
 
   $("nilai-besar").textContent = nilai;
   $("hasil-ringkas").textContent =
@@ -136,13 +194,14 @@ function selesai(waktuHabis) {
     const jawabanku = jawaban[i] < 0 ? "—" : `${HURUF[jawaban[i]]}. ${q.opsiAcak[jawaban[i]].teks}`;
     return `<div class="bahas-item">
       <p><strong>${i + 1}. ${q.soal}</strong></p>
+      ${q.gambar ? `<div class="soal-gambar">${window.DiagramSoal.render(q.gambar)}</div>` : ""}
       <p class="status ${status[0]}">${status[1]}</p>
       <p>Jawabanmu: ${jawabanku}</p>
       <p>Jawaban benar: <strong>${HURUF[q.kunci]}. ${q.opsiAcak[q.kunci].teks}</strong></p>
       <p>${q.pembahasan}</p></div>`;
   }).join("");
   tampil("layar-hasil");
-  renderRiwayatAwal();
+  renderPilihanMapel();
   siapkanKartu();
 }
 
@@ -154,14 +213,15 @@ function teksPendamping() {
   const h = hasilTerakhir;
   const nama = namaSiswa();
   return `${nama ? nama + " dapat" : "Gw dapat"} nilai ${h.nilai} (benar ${h.benar} dari ${h.total}) ` +
-    `di Tryout Matematika Kelas 9. Coba kalahin: https://${LINK_APLIKASI}`;
+    `di Tryout ${MAPEL[h.mapel].nama} Kelas 9. Coba kalahin: https://${LINK_APLIKASI}`;
 }
 function predikatNilai(nilai) {
-  if (nilai >= 90) return "MASTER MATEMATIKA";
-  if (nilai >= 75) return "JAGOAN ANGKA";
-  if (nilai >= 60) return "PEJUANG TRYOUT";
-  if (nilai >= 40) return "TERUS NAIK!";
-  return "BARU PEMANASAN!";
+  const p = MAPEL[hasilTerakhir.mapel].predikat;
+  if (nilai >= 90) return p[0];
+  if (nilai >= 75) return p[1];
+  if (nilai >= 60) return p[2];
+  if (nilai >= 40) return p[3];
+  return p[4];
 }
 function gambarKartu() {
   const h = hasilTerakhir;
@@ -225,12 +285,15 @@ function gambarKartu() {
   x.textBaseline = "middle";
 
   // Stiker miring judul
-  pill(W / 2, 82, 560, 78, "#2456e6", -0.035);
+  const judulKartu = `TRYOUT ${MAPEL[h.mapel].nama.toUpperCase()}`;
+  x.font = F(900, 43);
+  const lebarJudul = Math.max(420, x.measureText(judulKartu).width + 110);
+  pill(W / 2, 82, lebarJudul, 78, "#2456e6", -0.035);
   x.save(); x.translate(W / 2, 82); x.rotate(-0.035);
   x.strokeStyle = "#ffffff"; x.lineWidth = 5;
-  rr(-280, -39, 560, 78, 39); x.stroke();
-  x.fillStyle = "#ffffff"; x.font = F(900, 43);
-  x.fillText("TRYOUT MATEMATIKA", 0, 3);
+  rr(-lebarJudul / 2, -39, lebarJudul, 78, 39); x.stroke();
+  x.fillStyle = "#ffffff";
+  x.fillText(judulKartu, 0, 3);
   x.restore();
 
   x.fillStyle = NAVY; x.font = F(900, 86);
@@ -312,8 +375,15 @@ function gambarKartu() {
     const k = kolom[Math.floor(i / 6) % 2];
     const tengah = panelY + 76 + (i % 6) * barisH;
     x.textAlign = "left";
-    x.fillStyle = NAVY; x.font = F(700, 23);
-    x.fillText((terkuat && t === terkuat ? "★ " : "") + t.topik, k.labelX, tengah);
+    x.fillStyle = NAVY;
+    const labelTopik = (terkuat && t === terkuat ? "★ " : "") + t.topik;
+    let ukuranLabel = 23;
+    x.font = F(700, ukuranLabel);
+    while (x.measureText(labelTopik).width > 202 && ukuranLabel > 16) {
+      ukuranLabel -= 1;
+      x.font = F(700, ukuranLabel);
+    }
+    x.fillText(labelTopik, k.labelX, tengah);
     x.fillStyle = "#e5edf5";
     rr(k.barX, tengah - 9, barW, 18, 9); x.fill();
     if (t.persen > 0) {
@@ -347,10 +417,11 @@ async function bagikanHasil() {
   const status = $("bagikan-status");
   const teks = teksPendamping();
   const blob = await new Promise(res => gambarKartu().toBlob(res, "image/png"));
-  const berkas = new File([blob], "kartu-hasil-tryout-matematika.png", { type: "image/png" });
+  const namaBerkas = `kartu-hasil-tryout-${hasilTerakhir.mapel}.png`;
+  const berkas = new File([blob], namaBerkas, { type: "image/png" });
   if (navigator.canShare && navigator.canShare({ files: [berkas] })) {
     try {
-      await navigator.share({ files: [berkas], title: "Hasil Tryout Matematika Kelas 9", text: teks });
+      await navigator.share({ files: [berkas], title: `Hasil Tryout ${MAPEL[hasilTerakhir.mapel].nama} Kelas 9`, text: teks });
       status.textContent = "Kartu hasil terkirim. Mantap!";
       return;
     } catch (e) {
@@ -360,14 +431,18 @@ async function bagikanHasil() {
   // Fallback: unduh gambar + teks siap kirim via WhatsApp
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = "kartu-hasil-tryout-matematika.png";
+  a.download = namaBerkas;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   status.innerHTML = "Gambar kartu hasil terunduh. Lampirkan gambar itu di WhatsApp, atau " +
     `<a href="https://wa.me/?text=${encodeURIComponent(teks)}" target="_blank" rel="noopener">kirim teksnya via WhatsApp</a>.`;
 }
-$("btn-mulai").onclick = mulai;
-$("btn-lagi").onclick = mulai;
+$("btn-lagi").onclick = () => mulai(mapelAktif);
+$("btn-ganti-mapel").onclick = () => {
+  $("brand").textContent = "🎓 Tryout Kelas 9";
+  renderPilihanMapel();
+  tampil("layar-awal");
+};
 $("btn-sebelum").onclick = () => { if (posisi > 0) { posisi--; gambarSoal(); gambarNav(); } };
 $("btn-sesudah").onclick = () => { if (posisi < soalUjian.length - 1) { posisi++; gambarSoal(); gambarNav(); } };
 $("cek-ragu").onchange = (e) => { ragu[posisi] = e.target.checked; gambarNav(); };
@@ -378,4 +453,4 @@ $("input-nama").addEventListener("input", (e) => {
   clearTimeout(pratinjauTimer);
   pratinjauTimer = setTimeout(perbaruiPratinjau, 350);
 });
-renderRiwayatAwal();
+renderPilihanMapel();
