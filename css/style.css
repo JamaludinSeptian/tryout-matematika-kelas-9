@@ -76,3 +76,7 @@ footer { text-align:center; color:#64748b; padding:18px; font-size:.9rem; }
 .dengar .btn { font-size:1.05rem; padding:12px 20px; }
 .dengar-status { color:#9a3412; font-weight:700; }
 .dengar-fallback { flex-basis:100%; margin:4px 0 0; color:#475569; }
+
+.banner-sesi { border:2px solid #f59e0b; background:#fffbeb; border-radius:14px; padding:18px; margin:14px 0 6px; }
+.banner-sesi h2 { margin:0 0 6px; font-size:1.2rem; color:#92400e; }
+.banner-sesi p { margin:0 0 14px; color:#475569; }

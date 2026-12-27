@@ -4,6 +4,9 @@ const DURASI_DETIK = 120 * 60;
 const HURUF = ["A", "B", "C", "D"];
 let soalUjian = [], jawaban = [], ragu = [], posisi = 0, sisaDetik = DURASI_DETIK, timerId = null;
 let hasilTerakhir = null;
+let mulaiPada = null, daftarSesi = [];
+const KUNCI_SESI = "tryout-sesi-aktif-9";
+const KUNCI_TAB = "tryout-sedang-ujian";
 let putaranDengar = {}, posisiTerakhir = -1, audioDengar = null;
 const MAKS_PUTAR = 3;
 let mapelAktif = "matematika";
@@ -58,6 +61,123 @@ function riwayat(mapel) {
     return [];
   } catch { return []; }
 }
+/* ---------- Autosave sesi tryout ---------- */
+function bacaSesi() {
+  try {
+    const sesi = JSON.parse(localStorage.getItem(KUNCI_SESI) || "null");
+    if (!sesi || sesi.versi !== 1 || !MAPEL[sesi.mapel]) return null;
+    const bank = (window.BANK_SOAL && window.BANK_SOAL[sesi.mapel]) || [];
+    if (!Array.isArray(sesi.soal) || sesi.soal.length !== JUMLAH_SOAL) return null;
+    if (!sesi.soal.every(d => Number.isInteger(d.i) && d.i >= 0 && d.i < bank.length &&
+        Array.isArray(d.opsi) && d.opsi.length === 4 &&
+        [...d.opsi].sort().join() === "0,1,2,3")) return null;
+    if (!Array.isArray(sesi.jawaban) || sesi.jawaban.length !== JUMLAH_SOAL) return null;
+    if (!Number.isFinite(sesi.mulaiPada)) return null;
+    return sesi;
+  } catch { return null; }
+}
+function sisaDariSesi(sesi) {
+  return DURASI_DETIK - Math.floor((Date.now() - sesi.mulaiPada) / 1000);
+}
+function formatSisa(detik) {
+  const d = Math.max(0, detik);
+  const jam = Math.floor(d / 3600), menit = Math.floor(d % 3600 / 60), det = d % 60;
+  return jam > 0 ? `${jam} jam ${menit} menit` : `${menit}:${String(det).padStart(2, "0")}`;
+}
+function simpanSesi() {
+  if (!mulaiPada || !daftarSesi.length) return;
+  try {
+    localStorage.setItem(KUNCI_SESI, JSON.stringify({
+      versi: 1, mapel: mapelAktif, mulaiPada, soal: daftarSesi,
+      jawaban, ragu, posisi, putaranDengar
+    }));
+  } catch (e) {}
+}
+function hapusSesi() {
+  try { localStorage.removeItem(KUNCI_SESI); } catch (e) {}
+  try { sessionStorage.removeItem(KUNCI_TAB); } catch (e) {}
+  mulaiPada = null; daftarSesi = [];
+}
+function renderBannerSesi() {
+  const banner = $("banner-sesi");
+  const sesi = bacaSesi();
+  if (!sesi || sisaDariSesi(sesi) <= 0) { banner.classList.add("hidden"); banner.innerHTML = ""; return; }
+  const terjawab = sesi.jawaban.filter(j => j >= 0).length;
+  banner.innerHTML =
+    `<h2>⏳ Tryout ${MAPEL[sesi.mapel].nama} belum selesai</h2>` +
+    `<p>Sisa waktu <strong>${formatSisa(sisaDariSesi(sesi))}</strong> · sudah dijawab <strong>${terjawab} dari ${JUMLAH_SOAL}</strong> soal. ` +
+    `Waktu terus berjalan selama kamu pergi.</p>`;
+  const btnLanjut = document.createElement("button");
+  btnLanjut.className = "btn btn-utama btn-besar";
+  btnLanjut.textContent = `Lanjutkan Tryout ${MAPEL[sesi.mapel].nama}`;
+  btnLanjut.onclick = () => lanjutkanSesi(sesi);
+  const btnBaru = document.createElement("button");
+  btnBaru.className = "btn btn-besar";
+  btnBaru.style.marginTop = "10px";
+  btnBaru.textContent = "Mulai Baru (Hapus Sesi Lama)";
+  btnBaru.onclick = () => {
+    if (confirm(`Hapus sesi Tryout ${MAPEL[sesi.mapel].nama} yang belum selesai (${terjawab} soal terjawab)? Jawaban lama akan hilang.`)) {
+      hapusSesi(); renderBannerSesi(); renderPilihanMapel();
+    }
+  };
+  banner.appendChild(btnLanjut);
+  banner.appendChild(btnBaru);
+  banner.classList.remove("hidden");
+}
+function muatAudioLalu(mapel, lanjut) {
+  if ((mapel === "inggris" || mapel === "indonesia") &&
+      !(window.AUDIO_LISTENING && Object.keys(window.AUDIO_LISTENING).some(k => k.includes(mapel)))) {
+    const s = document.createElement("script");
+    s.src = `js/audio-${mapel}.js`;
+    s.onload = lanjut;
+    s.onerror = lanjut; // gagal muat: fallback suara browser tetap jalan
+    document.head.appendChild(s);
+    return;
+  }
+  lanjut();
+}
+function bangunSoalUjian(mapel, daftar) {
+  const bank = (window.BANK_SOAL && window.BANK_SOAL[mapel]) || [];
+  return daftar.map(d => {
+    const q = bank[d.i];
+    const opsi = d.opsi.map(i => ({ teks: q.opsi[i], benar: i === q.jawaban }));
+    return { ...q, opsiAcak: opsi, kunci: opsi.findIndex(o => o.benar) };
+  });
+}
+function masukLayarUjian() {
+  const m = MAPEL[mapelAktif];
+  $("brand").textContent = `${m.ikon} Tryout ${m.nama} Kelas 9`;
+  sisaDetik = DURASI_DETIK - Math.floor((Date.now() - mulaiPada) / 1000);
+  tampil("layar-ujian");
+  $("timer").classList.remove("hidden", "hampir-habis");
+  gambarTimer(); gambarSoal(); gambarNav();
+  try { sessionStorage.setItem(KUNCI_TAB, "1"); } catch (e) {}
+  clearInterval(timerId);
+  timerId = setInterval(() => {
+    sisaDetik = DURASI_DETIK - Math.floor((Date.now() - mulaiPada) / 1000);
+    gambarTimer();
+    if (sisaDetik <= 0) selesai(true);
+  }, 1000);
+}
+function lanjutkanSesi(sesi) {
+  mapelAktif = sesi.mapel;
+  muatAudioLalu(mapelAktif, () => {
+    daftarSesi = sesi.soal;
+    soalUjian = bangunSoalUjian(mapelAktif, daftarSesi);
+    jawaban = sesi.jawaban.slice();
+    ragu = Array.isArray(sesi.ragu) && sesi.ragu.length === JUMLAH_SOAL ? sesi.ragu.slice() : Array(JUMLAH_SOAL).fill(false);
+    posisi = Math.min(Math.max(0, sesi.posisi || 0), JUMLAH_SOAL - 1);
+    putaranDengar = (sesi.putaranDengar && typeof sesi.putaranDengar === "object") ? { ...sesi.putaranDengar } : {};
+    posisiTerakhir = -1; hentikanSuara();
+    mulaiPada = sesi.mulaiPada;
+    if (DURASI_DETIK - Math.floor((Date.now() - mulaiPada) / 1000) <= 0) {
+      sisaDetik = 0;
+      selesai(true); // waktu habis saat pergi: langsung dikumpulkan
+      return;
+    }
+    masukLayarUjian();
+  });
+}
 function renderPilihanMapel() {
   const wadah = $("pilihan-mapel");
   wadah.innerHTML = "";
@@ -82,39 +202,31 @@ function renderPilihanMapel() {
 }
 function mulai(mapel) {
   if (mapel && MAPEL[mapel]) mapelAktif = mapel;
-  // Audio listening dimuat hanya saat mapel bahasa dipilih (hemat kuota)
-  if ((mapelAktif === "inggris" || mapelAktif === "indonesia") &&
-      !(window.AUDIO_LISTENING && Object.keys(window.AUDIO_LISTENING).some(k => k.includes(mapelAktif)))) {
-    const s = document.createElement("script");
-    s.src = `js/audio-${mapelAktif}.js`;
-    s.onload = () => mulaiIsi();
-    s.onerror = () => mulaiIsi(); // gagal muat: fallback suara browser tetap jalan
-    document.head.appendChild(s);
-    return;
+  const sesiLama = bacaSesi();
+  if (sesiLama && sisaDariSesi(sesiLama) > 0) {
+    const terjawab = sesiLama.jawaban.filter(j => j >= 0).length;
+    if (!confirm(`Masih ada Tryout ${MAPEL[sesiLama.mapel].nama} belum selesai (${terjawab} soal terjawab, sisa ${formatSisa(sisaDariSesi(sesiLama))}).\nMulai tryout baru akan menghapus sesi itu. Lanjut mulai baru?`)) {
+      renderBannerSesi();
+      tampil("layar-awal");
+      return;
+    }
   }
-  mulaiIsi();
+  hapusSesi();
+  // Audio listening dimuat hanya saat mapel bahasa dipilih (hemat kuota)
+  muatAudioLalu(mapelAktif, mulaiIsi);
 }
 function mulaiIsi() {
-  const m = MAPEL[mapelAktif];
-  $("brand").textContent = `${m.ikon} Tryout ${m.nama} Kelas 9`;
   const bank = (window.BANK_SOAL && window.BANK_SOAL[mapelAktif]) || [];
-  soalUjian = acak(bank).slice(0, JUMLAH_SOAL).map(q => {
-    const opsi = acak(q.opsi.map((teks, i) => ({ teks, benar: i === q.jawaban })));
-    return { ...q, opsiAcak: opsi, kunci: opsi.findIndex(o => o.benar) };
-  });
+  daftarSesi = acak(bank.map((_, i) => i)).slice(0, JUMLAH_SOAL)
+    .map(i => ({ i, opsi: acak([0, 1, 2, 3]) }));
+  soalUjian = bangunSoalUjian(mapelAktif, daftarSesi);
   jawaban = Array(soalUjian.length).fill(-1);
   putaranDengar = {}; posisiTerakhir = -1; hentikanSuara();
   ragu = Array(soalUjian.length).fill(false);
-  posisi = 0; sisaDetik = DURASI_DETIK;
-  tampil("layar-ujian");
-  $("timer").classList.remove("hidden", "hampir-habis");
-  gambarTimer(); gambarSoal(); gambarNav();
-  clearInterval(timerId);
-  timerId = setInterval(() => {
-    sisaDetik--;
-    gambarTimer();
-    if (sisaDetik <= 0) selesai(true);
-  }, 1000);
+  posisi = 0;
+  mulaiPada = Date.now();
+  simpanSesi();
+  masukLayarUjian();
 }
 function gambarTimer() {
   const m = Math.floor(Math.max(0, sisaDetik) / 60), d = Math.max(0, sisaDetik) % 60;
@@ -153,7 +265,7 @@ function gambarSoal() {
     b.className = "opsi" + (jawaban[posisi] === i ? " terpilih" : "");
     b.innerHTML = `<span class="huruf">${HURUF[i]}.</span> `;
     b.appendChild(document.createTextNode(o.teks));
-    b.onclick = () => { jawaban[posisi] = i; gambarSoal(); gambarNav(); };
+    b.onclick = () => { jawaban[posisi] = i; simpanSesi(); gambarSoal(); gambarNav(); };
     $("opsi-list").appendChild(b);
   });
   $("cek-ragu").checked = ragu[posisi];
@@ -169,7 +281,7 @@ function gambarNav() {
     if (ragu[i]) b.className = "ragu-k";
     else if (jawaban[i] >= 0) b.className = "dijawab";
     if (i === posisi) b.classList.add("aktif");
-    b.onclick = () => { posisi = i; gambarSoal(); gambarNav(); };
+    b.onclick = () => { posisi = i; simpanSesi(); gambarSoal(); gambarNav(); };
     nav.appendChild(b);
   });
   const terjawab = jawaban.filter(j => j >= 0).length;
@@ -185,6 +297,7 @@ function kumpulkan() {
 }
 function selesai(waktuHabis) {
   clearInterval(timerId);
+  hapusSesi();
   hentikanSuara();
   $("timer").classList.add("hidden");
   let benar = 0, salah = 0, kosong = 0;
@@ -238,6 +351,7 @@ function selesai(waktuHabis) {
       <p>${q.pembahasan}</p></div>`;
   }).join("");
   tampil("layar-hasil");
+  renderBannerSesi();
   renderPilihanMapel();
   siapkanKartu();
 }
@@ -274,7 +388,7 @@ function putarPercakapan() {
   const btn = $("btn-dengar"), status = $("dengar-status");
   hentikanSuara();
   if (q.dengar.audio) {
-    putaranDengar[posisi] = (putaranDengar[posisi] || 0) + 1;
+    putaranDengar[posisi] = (putaranDengar[posisi] || 0) + 1; simpanSesi();
     btn.disabled = true;
     btn.textContent = "🔊 Memutar…";
     status.textContent = "Dengarkan baik-baik…";
@@ -283,13 +397,13 @@ function putarPercakapan() {
     audioDengar.onended = () => { audioDengar = null; gambarDengar(q); };
     audioDengar.onerror = () => {
       audioDengar = null;
-      putaranDengar[posisi]--; // file gagal: putaran tidak hangus, coba suara browser
+      putaranDengar[posisi]--; simpanSesi(); // file gagal: putaran tidak hangus, coba suara browser
       status.textContent = "File audio gagal dimuat, memakai suara browser…";
       putarSuaraBrowser(q);
     };
     audioDengar.play().catch(() => {
       audioDengar = null;
-      putaranDengar[posisi]--;
+      putaranDengar[posisi]--; simpanSesi();
       putarSuaraBrowser(q);
     });
     return;
@@ -299,7 +413,7 @@ function putarPercakapan() {
 function putarSuaraBrowser(q) {
   if (!("speechSynthesis" in window)) { gambarDengar(q); return; }
   if ((putaranDengar[posisi] || 0) >= MAKS_PUTAR) return;
-  putaranDengar[posisi] = (putaranDengar[posisi] || 0) + 1;
+  putaranDengar[posisi] = (putaranDengar[posisi] || 0) + 1; simpanSesi();
   const btn = $("btn-dengar"), status = $("dengar-status");
   hentikanSuara();
   const bahasa = q.dengar.bahasa || "id-ID";
@@ -567,12 +681,13 @@ async function bagikanHasil() {
 $("btn-lagi").onclick = () => mulai(mapelAktif);
 $("btn-ganti-mapel").onclick = () => {
   $("brand").textContent = "🎓 Tryout Kelas 9";
+  renderBannerSesi();
   renderPilihanMapel();
   tampil("layar-awal");
 };
-$("btn-sebelum").onclick = () => { if (posisi > 0) { posisi--; gambarSoal(); gambarNav(); } };
-$("btn-sesudah").onclick = () => { if (posisi < soalUjian.length - 1) { posisi++; gambarSoal(); gambarNav(); } };
-$("cek-ragu").onchange = (e) => { ragu[posisi] = e.target.checked; gambarNav(); };
+$("btn-sebelum").onclick = () => { if (posisi > 0) { posisi--; simpanSesi(); gambarSoal(); gambarNav(); } };
+$("btn-sesudah").onclick = () => { if (posisi < soalUjian.length - 1) { posisi++; simpanSesi(); gambarSoal(); gambarNav(); } };
+$("cek-ragu").onchange = (e) => { ragu[posisi] = e.target.checked; simpanSesi(); gambarNav(); };
 $("btn-kumpul").onclick = kumpulkan;
 $("btn-dengar").onclick = putarPercakapan;
 $("btn-bagikan").onclick = bagikanHasil;
@@ -581,4 +696,16 @@ $("input-nama").addEventListener("input", (e) => {
   clearTimeout(pratinjauTimer);
   pratinjauTimer = setTimeout(perbaruiPratinjau, 350);
 });
+window.addEventListener("pagehide", simpanSesi);
+document.addEventListener("visibilitychange", () => { if (document.hidden) simpanSesi(); });
+setInterval(simpanSesi, 15000);
 renderPilihanMapel();
+(function initSesi() {
+  const sesi = bacaSesi();
+  if (!sesi) return;
+  if (sisaDariSesi(sesi) <= 0) { lanjutkanSesi(sesi); return; } // kedaluwarsa: auto-kumpulkan ke hasil
+  let tabSama = false;
+  try { tabSama = sessionStorage.getItem(KUNCI_TAB) === "1"; } catch (e) {}
+  if (tabSama) lanjutkanSesi(sesi); // refresh di tengah ujian: langsung balik ke soal terakhir
+  else renderBannerSesi(); // buka lagi dari awal: tawarkan Lanjutkan / Mulai Baru
+})();
