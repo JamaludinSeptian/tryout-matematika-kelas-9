@@ -156,6 +156,13 @@ function teksPendamping() {
   return `${nama ? nama + " dapat" : "Gw dapat"} nilai ${h.nilai} (benar ${h.benar} dari ${h.total}) ` +
     `di Tryout Matematika Kelas 9. Coba kalahin: https://${LINK_APLIKASI}`;
 }
+function predikatNilai(nilai) {
+  if (nilai >= 90) return "MASTER MATEMATIKA";
+  if (nilai >= 75) return "JAGOAN ANGKA";
+  if (nilai >= 60) return "PEJUANG TRYOUT";
+  if (nilai >= 40) return "TERUS NAIK!";
+  return "BARU PEMANASAN!";
+}
 function gambarKartu() {
   const h = hasilTerakhir;
   const W = 1080, H = 1350;
@@ -163,6 +170,7 @@ function gambarKartu() {
   c.width = W; c.height = H;
   const x = c.getContext("2d");
   const F = (berat, ukuran) => `${berat} ${ukuran}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
+  const NAVY = "#17263b";
   const rr = (px, py, w, hgt, r) => {
     x.beginPath();
     x.moveTo(px + r, py);
@@ -172,104 +180,156 @@ function gambarKartu() {
     x.arcTo(px, py, px + w, py, r);
     x.closePath();
   };
+  const lingkaran = (cx, cy, r, warna) => {
+    x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2);
+    x.fillStyle = warna; x.fill();
+  };
+  const bintang = (cx, cy, r, warna, putar) => {
+    x.save(); x.translate(cx, cy); x.rotate(putar || 0);
+    x.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const rad = i % 2 === 0 ? r : r * 0.45;
+      const a = -Math.PI / 2 + i * Math.PI / 5;
+      const px = Math.cos(a) * rad, py = Math.sin(a) * rad;
+      if (i === 0) x.moveTo(px, py); else x.lineTo(px, py);
+    }
+    x.closePath(); x.fillStyle = warna; x.fill(); x.restore();
+  };
+  const pill = (cx, cy, w, hgt, warna, putar) => {
+    x.save(); x.translate(cx, cy); x.rotate(putar || 0);
+    x.fillStyle = warna; rr(-w / 2, -hgt / 2, w, hgt, hgt / 2); x.fill();
+    x.restore();
+  };
 
-  // Latar gradasi hijau + kartu putih
-  const grad = x.createLinearGradient(0, 0, W, H);
-  grad.addColorStop(0, "#14532d");
-  grad.addColorStop(1, "#16a34a");
-  x.fillStyle = grad;
+  // Latar krem + blob warna-warni ala poster ceria
+  x.fillStyle = "#fdf0bd";
   x.fillRect(0, 0, W, H);
-  x.fillStyle = "#ffffff";
-  rr(48, 48, W - 96, H - 96, 44);
-  x.fill();
+  lingkaran(-40, -30, 230, "#f7a8b8");
+  lingkaran(1090, 90, 260, "#7cc7f2");
+  lingkaran(120, 620, 105, "#bfe3d8");
+  lingkaran(945, 565, 130, "#f6c6c6");
+  lingkaran(-30, 1240, 210, "#f7c948");
+  lingkaran(1110, 1210, 250, "#7fe0a8");
+  const titik = [[120,120,"#8fd0a0",13],[180,150,"#f2a7bb",12],[880,110,"#c3a6e8",10],
+    [935,140,"#8fd0a0",12],[760,185,"#7cc7f2",10],[815,215,"#f7b267",10],[105,300,"#7cc7f2",8],
+    [180,355,"#8fd0a0",7],[700,330,"#c3a6e8",9],[255,690,"#8fd0a0",12],[300,715,"#f2a7bb",10],
+    [345,775,"#7cc7f2",14],[895,845,"#7cc7f2",12],[955,790,"#c3a6e8",9],[170,915,"#f7b267",11],
+    [215,955,"#f2a7bb",9],[880,930,"#8fd0a0",10],[60,565,"#f7b267",9],[1035,760,"#f7b267",13]];
+  titik.forEach(([px, py, warna, r]) => lingkaran(px, py, r, warna));
+  bintang(140, 215, 34, "#f59e0b", 0.15);
+  bintang(945, 250, 36, "#ec4899", -0.1);
+  bintang(185, 745, 28, "#16a34a", 0.2);
+  bintang(905, 705, 28, "#0284c7", -0.15);
 
   x.textAlign = "center";
-  x.fillStyle = "#14532d";
-  x.font = F(800, 52);
-  x.fillText("Tryout Matematika Kelas 9", W / 2, 150);
-  x.fillStyle = "#64748b";
-  x.font = F(600, 32);
-  x.fillText("Hasil Tryout Penuh · CBT 40 Soal", W / 2, 200);
+  x.textBaseline = "middle";
+
+  // Stiker miring judul
+  pill(W / 2, 82, 560, 78, "#2456e6", -0.035);
+  x.save(); x.translate(W / 2, 82); x.rotate(-0.035);
+  x.strokeStyle = "#ffffff"; x.lineWidth = 5;
+  rr(-280, -39, 560, 78, 39); x.stroke();
+  x.fillStyle = "#ffffff"; x.font = F(900, 43);
+  x.fillText("TRYOUT MATEMATIKA", 0, 3);
+  x.restore();
+
+  x.fillStyle = NAVY; x.font = F(900, 86);
+  x.fillText("KELAS 9", W / 2, 178);
+  x.fillStyle = "#e11d74"; x.font = F(900, 60);
+  x.fillText("Siapa Berani Kalahin?", W / 2, 248);
 
   const nama = namaSiswa();
-  let y = 258;
+  let yTanggal = 352;
   if (nama) {
-    x.fillStyle = "#1c2733";
-    x.font = F(800, 56);
+    x.fillStyle = NAVY; x.font = F(800, 54);
     let tampilNama = nama;
-    while (x.measureText(tampilNama).width > W - 220 && tampilNama.length > 3) {
+    while (x.measureText(tampilNama).width > W - 240 && tampilNama.length > 3) {
       tampilNama = tampilNama.slice(0, -2).trim() + "…";
     }
-    x.fillText(tampilNama, W / 2, y);
-    y += 52;
+    x.fillText(tampilNama, W / 2, 312);
+  } else {
+    yTanggal = 318;
   }
-  x.fillStyle = "#64748b";
-  x.font = F(500, 32);
+  x.fillStyle = "#64748b"; x.font = F(600, 31);
   const tanggal = h.tanggal.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
-  x.fillText(tanggal, W / 2, y);
+  x.fillText(tanggal, W / 2, yTanggal);
 
-  // Lingkaran nilai
-  const cy = y + 168, rad = 128;
-  x.beginPath();
-  x.arc(W / 2, cy, rad, 0, Math.PI * 2);
-  x.fillStyle = "#e8f7ee";
-  x.fill();
-  x.lineWidth = 14;
-  x.strokeStyle = "#16a34a";
-  x.stroke();
-  x.fillStyle = "#14532d";
-  x.font = F(800, 118);
-  x.fillText(String(h.nilai), W / 2, cy + 42);
-  x.fillStyle = "#64748b";
-  x.font = F(600, 28);
-  x.fillText("dari 100", W / 2, cy + rad + 46);
+  // Lingkaran nilai gradien pink-oranye, garis putus-putus
+  const cy = nama ? 592 : 562, rad = 172;
+  lingkaran(W / 2, cy, rad + 9, "#ffffff");
+  const gradNilai = x.createLinearGradient(W / 2 - rad, cy - rad, W / 2 + rad, cy + rad);
+  gradNilai.addColorStop(0, "#f472b6");
+  gradNilai.addColorStop(0.55, "#fb7185");
+  gradNilai.addColorStop(1, "#f97316");
+  lingkaran(W / 2, cy, rad, gradNilai);
+  x.beginPath(); x.arc(W / 2, cy, rad - 22, 0, Math.PI * 2);
+  x.strokeStyle = "rgba(255,255,255,0.9)"; x.lineWidth = 5;
+  x.setLineDash([14, 12]); x.stroke(); x.setLineDash([]);
+  bintang(W / 2, cy - 108, 27, "#fde047", 0.1);
+  x.fillStyle = "#ffffff";
+  x.font = F(900, h.nilai >= 100 ? 150 : 185);
+  x.fillText(String(h.nilai), W / 2, cy + 18);
+  x.font = F(700, 34);
+  x.fillText("dari 100", W / 2, cy + 112);
 
-  y = cy + rad + 104;
-  x.fillStyle = "#1c2733";
-  x.font = F(700, 38);
-  x.fillText(`Benar ${h.benar} dari ${h.total} soal`, W / 2, y);
-  x.fillStyle = "#64748b";
-  x.font = F(500, 30);
-  x.fillText(`Salah ${h.salah} · Kosong ${h.kosong}`, W / 2, y + 44);
+  // Stiker predikat hijau
+  const predikat = predikatNilai(h.nilai);
+  x.font = F(900, 40);
+  const lebarPredikat = Math.min(640, x.measureText(`★ ${predikat} ★`).width + 90);
+  pill(W / 2, cy + rad + 62, lebarPredikat, 72, "#16a34a", -0.02);
+  x.save(); x.translate(W / 2, cy + rad + 62); x.rotate(-0.02);
+  x.strokeStyle = "#ffffff"; x.lineWidth = 5;
+  rr(-lebarPredikat / 2, -36, lebarPredikat, 72, 36); x.stroke();
+  x.fillStyle = "#ffffff";
+  x.fillText(`★ ${predikat} ★`, 0, 3);
+  x.restore();
 
-  // Indikator per bab
-  y += 108;
+  const yBenar = cy + rad + 142;
+  x.fillStyle = NAVY; x.font = F(800, 42);
+  x.fillText(`Benar ${h.benar} dari ${h.total} soal`, W / 2, yBenar);
+  x.fillStyle = "#64748b"; x.font = F(600, 30);
+  x.fillText(`Salah ${h.salah} · Kosong ${h.kosong}`, W / 2, yBenar + 44);
+
+  // Panel indikator per bab, dua kolom
+  const panelY = 972, panelH = 226;
+  x.fillStyle = "rgba(255,255,255,0.96)";
+  rr(44, panelY, W - 88, panelH, 34); x.fill();
+  const terkuat = h.perTopik.reduce((a, t) => (t.persen > (a ? a.persen : -1) ? t : a), null);
   x.textAlign = "left";
-  x.fillStyle = "#14532d";
-  x.font = F(800, 34);
-  x.fillText("Indikator per Bab", 110, y);
-  y += 26;
-  const labelW = 300, barX = 110 + labelW + 20, barW = W - barX - 190;
-  const sisa = (H - 150) - y;
-  const barisH = Math.min(52, Math.floor(sisa / Math.max(1, h.perTopik.length)));
-  h.perTopik.forEach(t => {
-    const tengah = y + barisH / 2;
-    x.fillStyle = "#1c2733";
-    x.font = F(600, 28);
+  x.fillStyle = "#065f46"; x.font = F(900, 31);
+  x.fillText("INDIKATOR PER BAB", 82, panelY + 36);
+  if (terkuat) {
     x.textAlign = "right";
-    x.fillText(t.topik, 110 + labelW, tengah + 10);
+    x.fillStyle = "#b45309"; x.font = F(800, 29);
+    x.fillText(`★ Terkuat: ${terkuat.topik} ${terkuat.persen}%`, W - 82, panelY + 36);
+  }
+  const kolom = [
+    { labelX: 82, barX: 292 },
+    { labelX: 548, barX: 758 }
+  ];
+  const barW = 148, barisH = 27;
+  h.perTopik.forEach((t, i) => {
+    const k = kolom[Math.floor(i / 6) % 2];
+    const tengah = panelY + 76 + (i % 6) * barisH;
+    x.textAlign = "left";
+    x.fillStyle = NAVY; x.font = F(700, 23);
+    x.fillText((terkuat && t === terkuat ? "★ " : "") + t.topik, k.labelX, tengah);
     x.fillStyle = "#e5edf5";
-    rr(barX, tengah - 13, barW, 26, 13);
-    x.fill();
+    rr(k.barX, tengah - 9, barW, 18, 9); x.fill();
     if (t.persen > 0) {
       x.fillStyle = t.persen >= 70 ? "#16a34a" : t.persen >= 40 ? "#f59e0b" : "#dc2626";
-      rr(barX, tengah - 13, Math.max(26, barW * t.persen / 100), 26, 13);
-      x.fill();
+      rr(k.barX, tengah - 9, Math.max(18, barW * t.persen / 100), 18, 9); x.fill();
     }
-    x.fillStyle = "#475569";
-    x.font = F(700, 28);
-    x.textAlign = "left";
-    x.fillText(`${t.persen}%`, barX + barW + 16, tengah + 10);
-    y += barisH;
+    x.fillStyle = "#475569"; x.font = F(800, 23);
+    x.fillText(`${t.persen}%`, k.barX + barW + 10, tengah);
   });
 
   x.textAlign = "center";
-  x.fillStyle = "#14532d";
-  x.font = F(800, 34);
-  x.fillText(LINK_APLIKASI, W / 2, H - 96);
-  x.fillStyle = "#64748b";
-  x.font = F(500, 27);
-  x.fillText("Gratis · tanpa login · coba kalahin nilai ini", W / 2, H - 58);
+  x.fillStyle = NAVY; x.font = F(900, 31);
+  x.fillText("GRATIS  •  TANPA LOGIN  •  40 SOAL", W / 2, 1232);
+  pill(W / 2, 1292, 900, 72, NAVY, 0);
+  x.fillStyle = "#ffffff"; x.font = F(900, 40);
+  x.fillText(LINK_APLIKASI, W / 2, 1295);
   return c;
 }
 function siapkanKartu() {
