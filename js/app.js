@@ -49,6 +49,8 @@ function acak(arr) {
 }
 function tampil(id) {
   ["layar-awal", "layar-ujian", "layar-hasil"].forEach(s => $(s).classList.toggle("hidden", s !== id));
+  $("badge-gratis").classList.toggle("hidden", id === "layar-ujian");
+  if (id === "layar-awal") $("brand").textContent = "🎓 Tryout Kelas 9";
   window.scrollTo(0, 0);
 }
 function riwayat(mapel) {
@@ -146,7 +148,7 @@ function bangunSoalUjian(mapel, daftar) {
 }
 function masukLayarUjian() {
   const m = MAPEL[mapelAktif];
-  $("brand").textContent = `${m.ikon} Tryout ${m.nama} Kelas 9`;
+  $("brand").textContent = `${m.ikon} ${m.nama}`;
   sisaDetik = DURASI_DETIK - Math.floor((Date.now() - mulaiPada) / 1000);
   tampil("layar-ujian");
   $("timer").classList.remove("hidden", "hampir-habis");
@@ -184,7 +186,7 @@ function renderPilihanMapel() {
   Object.entries(MAPEL).forEach(([id, m]) => {
     const r = riwayat(id);
     const kartu = document.createElement("div");
-    kartu.className = "mapel-kartu";
+    kartu.className = `mapel-kartu mapel-${id}`;
     kartu.innerHTML =
       `<div class="mapel-ikon">${m.ikon}</div>` +
       `<h2>${m.nama}</h2>` +
@@ -194,7 +196,8 @@ function renderPilihanMapel() {
         : `<p class="mapel-riwayat">Belum pernah dicoba</p>`);
     const btn = document.createElement("button");
     btn.className = "btn btn-utama btn-besar";
-    btn.textContent = `Mulai ${m.nama}`;
+    btn.textContent = "Mulai →";
+    btn.setAttribute("aria-label", `Mulai Tryout ${m.nama}`);
     btn.onclick = () => mulai(id);
     kartu.appendChild(btn);
     wadah.appendChild(kartu);
@@ -263,7 +266,7 @@ function gambarSoal() {
   q.opsiAcak.forEach((o, i) => {
     const b = document.createElement("button");
     b.className = "opsi" + (jawaban[posisi] === i ? " terpilih" : "");
-    b.innerHTML = `<span class="huruf">${HURUF[i]}.</span> `;
+    b.innerHTML = `<span class="huruf">${HURUF[i]}</span>`;
     b.appendChild(document.createTextNode(o.teks));
     b.onclick = () => { jawaban[posisi] = i; simpanSesi(); gambarSoal(); gambarNav(); };
     $("opsi-list").appendChild(b);
@@ -331,16 +334,20 @@ function selesai(waktuHabis) {
   $("nilai-besar").textContent = nilai;
   $("hasil-ringkas").textContent =
     `${waktuHabis ? "Waktu habis! " : ""}Benar ${benar} · Salah ${salah} · Kosong ${kosong} dari ${soalUjian.length} soal.`;
-  $("grafik").innerHTML = "<h3 style='text-align:center'>Progres Nilai</h3>" + r.slice(-10).map((x, i) =>
+  $("grafik").innerHTML = "<h3>📈 Progres Nilai</h3>" + r.slice(-10).map((x, i) =>
     `<div class="batang-baris"><span class="batang-label">Percobaan ${r.length - Math.min(10, r.length) + i + 1}</span>
      <span class="batang-luar"><span class="batang-dalam" style="display:block;width:${x.nilai}%"></span></span>
      <strong>${x.nilai}</strong></div>`).join("");
 
+  $("topik-hasil").innerHTML = "<h3>🎯 Nilai per Bab</h3>" + perTopik.map(t =>
+    `<div class="batang-baris"><span class="batang-label">${t.topik}</span>
+     <span class="batang-luar"><span class="batang-dalam" style="width:${t.persen}%"></span></span>
+     <strong>${t.persen}%</strong></div>`).join("");
   $("pembahasan").innerHTML = soalUjian.map((q, i) => {
     const status = jawaban[i] < 0 ? ["kosong-s", "Kosong"] : jawaban[i] === q.kunci ? ["benar", "Benar ✓"] : ["salah", "Salah ✗"];
     const jawabanku = jawaban[i] < 0 ? "—" : `${HURUF[jawaban[i]]}. ${q.opsiAcak[jawaban[i]].teks}`;
     const escHtml = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-    return `<div class="bahas-item">
+    return `<div class="bahas-item ${status[0]}">
       ${q.teks ? `<div class="bacaan bahas-bacaan">${String(q.teks).split(/\n{2,}/).map(par => `<p>${escHtml(par)}</p>`).join("")}</div>` : ""}
       ${q.dengar ? `<div class="bacaan bahas-bacaan"><p><strong>Transkrip percakapan:</strong></p>${q.dengar.percakapan.map(g => `<p><strong>${escHtml(g.pembicara)}:</strong> ${escHtml(g.teks)}</p>`).join("")}</div>` : ""}
       <p><strong>${i + 1}. ${escHtml(q.soal)}</strong></p>

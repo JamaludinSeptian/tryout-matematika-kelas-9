@@ -10,14 +10,15 @@
 <body>
 <header class="topbar">
   <div class="brand" id="brand">🎓 Tryout Kelas 9</div>
+  <div id="badge-gratis" class="badge-gratis">GRATIS</div>
   <div id="timer" class="timer hidden">120:00</div>
 </header>
 
 <main>
   <!-- Layar awal -->
   <section id="layar-awal" class="card">
-    <h1>Tryout Penuh Kelas 9</h1>
-    <p>Simulasi ujian komputer (CBT) untuk persiapan ujian kelas 9 SMP. Pilih mata pelajaranmu:</p>
+    <h1>Siap gas tryout <span class="hl">hari ini?</span> 🚀</h1>
+    <p class="subjudul">40 soal · 120 menit · langsung keluar nilai + pembahasan. Simulasi ujian komputer (CBT) kelas 9 SMP — pilih mata pelajaranmu:</p>
     <div id="banner-sesi" class="banner-sesi hidden"></div>
     <div id="pilihan-mapel" class="pilihan-mapel"></div>
     <ul class="info">
@@ -47,7 +48,7 @@
         <label class="ragu"><input type="checkbox" id="cek-ragu"> Tandai ragu-ragu</label>
         <div class="nav-btn">
           <button id="btn-sebelum" class="btn">← Sebelumnya</button>
-          <button id="btn-sesudah" class="btn">Berikutnya →</button>
+          <button id="btn-sesudah" class="btn btn-lanjut">Lanjut →</button>
         </div>
       </div>
       <aside class="card nav-card">
@@ -71,6 +72,7 @@
       <div id="nilai-besar"></div>
       <p id="hasil-ringkas"></p>
       <div id="grafik"></div>
+      <div id="topik-hasil"></div>
       <div class="kartu-box">
         <h2>Kartu Hasil</h2>
         <label class="nama-label" for="input-nama">Nama siswa (boleh dikosongkan)</label>
@@ -80,17 +82,17 @@
         <button id="btn-bagikan" class="btn btn-utama btn-besar">Bagikan Hasil</button>
         <p id="bagikan-status" class="bagikan-status" role="status"></p>
       </div>
-      <button id="btn-lagi" class="btn btn-utama btn-besar">Tryout Lagi (Soal Diacak)</button>
+      <button id="btn-lagi" class="btn btn-lanjut btn-besar">Tryout Lagi (Soal Diacak)</button>
       <button id="btn-ganti-mapel" class="btn btn-besar" style="margin-top:10px">Ganti Mata Pelajaran</button>
     </div>
-    <div class="card">
-      <h2>Pembahasan</h2>
+    <div class="card pembahasan-card">
+      <h2>📚 Pembahasan</h2>
       <div id="pembahasan"></div>
     </div>
   </section>
 </main>
 
-<footer>Tryout Kelas 9 — latihan mandiri, bukan ujian resmi.</footer>
+<footer>⭐ Tryout Kelas 9 — latihan mandiri, bukan ujian resmi. Tanpa login · tanpa iklan ✨</footer>
 
 <script src="js/diagram.js"></script>
 <script src="js/soal-matematika.js"></script>
